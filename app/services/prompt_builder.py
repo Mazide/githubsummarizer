@@ -15,34 +15,42 @@ _CONFIG_EXTS = {".toml", ".json", ".yaml", ".yml", ".cfg", ".ini", ".conf"}
 
 _STRUCTURE_TOKEN_CAP = 500
 
+# Source directories worth showing at full depth
+_DEEP_DIRS = {
+    "src/", "app/", "lib/", "cmd/", "internal/", "pkg/",
+    "packages/", "crates/", "sources/", "core/", "modules/",
+}
+
 
 def build_compact_structure(tree_paths: list[str]) -> str:
     """
-    Show all directories (no files) — gives full structural picture cheaply.
-    Falls back to top-2 then top-1 levels if the repo is huge.
+    Hybrid structure:
+    - Source dirs (src/, lib/, cmd/, etc.) — full depth
+    - Everything else — top-2 levels only
+    Falls back to top-1 if still too large.
     """
-    # collect all unique directory paths
     dirs: set[str] = set()
     for p in tree_paths:
         parts = p.split("/")
-        for i in range(1, len(parts)):
-            dirs.add("/".join(parts[:i]) + "/")
+        if len(parts) == 1:
+            continue  # root-level file, skip
+        root = parts[0].lower() + "/"
+        if root in _DEEP_DIRS:
+            # full depth for source dirs
+            for i in range(1, len(parts)):
+                dirs.add("/".join(parts[:i]) + "/")
+        else:
+            # top-2 for everything else
+            dirs.add(parts[0] + "/")
+            if len(parts) > 2:
+                dirs.add(parts[0] + "/" + parts[1] + "/")
 
-    all_dirs = "\n".join(sorted(dirs))
-    if count_tokens(all_dirs) <= _STRUCTURE_TOKEN_CAP:
-        return all_dirs
+    result = "\n".join(sorted(dirs))
+    if count_tokens(result) <= _STRUCTURE_TOKEN_CAP:
+        return result
 
-    # too large — fall back to top-2 levels
-    top2: set[str] = set()
-    for d in dirs:
-        parts = d.rstrip("/").split("/")
-        top2.add("/".join(parts[:2]) + "/" if len(parts) >= 2 else parts[0] + "/")
-    top2_str = "\n".join(sorted(top2))
-    if count_tokens(top2_str) <= _STRUCTURE_TOKEN_CAP:
-        return top2_str
-
-    # last resort: top-1
-    top1 = "\n".join(sorted({d.split("/")[0] + "/" for d in dirs}))
+    # fallback: top-1 only
+    top1 = "\n".join(sorted({p.split("/")[0] + "/" for p in tree_paths if "/" in p}))
     return truncate_to_tokens(top1, _STRUCTURE_TOKEN_CAP)
 
 
