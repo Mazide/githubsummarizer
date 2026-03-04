@@ -13,7 +13,7 @@ A service that accepts a GitHub repository URL and returns a human-readable proj
 ## Installation
 
 ```bash
-git clone https://github.com/your-username/githubsummariser
+git clone <repo-url>
 cd githubsummariser
 
 python -m venv .venv
@@ -77,7 +77,7 @@ The service works with any OpenAI-compatible provider — just update `LLM_BASE_
 
 ## Large repository handling
 
-- Files are scored by importance (README > manifests > entrypoints > source files), top 15 are selected
-- Each file is truncated to 8 000 characters, preserving both the start and end
-- Total context is capped at 80 000 characters
+- Files are scored by importance (README > manifests > entrypoints > source files), top 20 are selected
+- Each file is condensed by type: READMEs to ~1k tokens, configs to ~2k, code via outline extraction + 3k cap
+- Total prompt is capped at ~22k tokens
 - Binaries, `node_modules`, `dist`, `build`, and lock files are excluded automatically
