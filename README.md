@@ -16,7 +16,7 @@ A service that accepts a GitHub repository URL and returns a human-readable proj
 git clone <repo-url>
 cd githubsummarizer
 
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 
 pip install -e .
@@ -44,15 +44,15 @@ Environment variables exported in `~/.zshrc` are picked up automatically — `.e
 **Without a web server (for development):**
 
 ```bash
-python run.py
+python3 run.py
 # or with a specific repo:
-python run.py https://github.com/fastapi/fastapi
+python3 run.py https://github.com/fastapi/fastapi
 ```
 
 **As an API server:**
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+python3 -m uvicorn app.main:app --reload --port 8000
 ```
 
 Example request:

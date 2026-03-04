@@ -9,6 +9,12 @@ GITHUB_API = "https://api.github.com"
 GITHUB_RAW = "https://raw.githubusercontent.com"
 
 
+class GitHubAPIError(RuntimeError):
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+
+
 @dataclass(frozen=True)
 class RepoFile:
     path: str
@@ -37,11 +43,17 @@ class GitHubClient:
 
     def _get(self, url: str, extra_headers: dict | None = None, **kwargs) -> requests.Response:
         headers = {**self._headers(), **(extra_headers or {})}
-        r = requests.get(url, headers=headers, timeout=self.timeout_s, **kwargs)
+        try:
+            r = requests.get(url, headers=headers, timeout=self.timeout_s, **kwargs)
+        except requests.RequestException as e:
+            raise RuntimeError("Failed to reach GitHub API") from e
+
         if r.status_code == 429:
-            raise RuntimeError("GitHub API rate limit exceeded — set GITHUB_TOKEN to get 5000 req/h")
+            raise GitHubAPIError(429, "GitHub API rate limit exceeded — set GITHUB_TOKEN to get 5000 req/h")
+        if r.status_code == 403:
+            raise GitHubAPIError(403, "Access to this repository is forbidden")
         if r.status_code == 404:
-            raise ValueError(f"Not found: {url}")
+            raise GitHubAPIError(404, "Repository not found or inaccessible")
         r.raise_for_status()
         return r
 
@@ -103,11 +115,17 @@ class GitHubClient:
 
     def get_file_text(self, owner: str, repo: str, branch: str, path: str) -> str | None:
         url = f"{GITHUB_RAW}/{owner}/{repo}/{branch}/{path}"
-        r = requests.get(url, headers=self._headers(), timeout=self.timeout_s)
+        try:
+            r = requests.get(url, headers=self._headers(), timeout=self.timeout_s)
+        except requests.RequestException as e:
+            raise RuntimeError("Failed to fetch repository files from GitHub") from e
+
         if r.status_code == 404:
             return None
         if r.status_code == 429:
-            raise RuntimeError("GitHub rate limit exceeded")
+            raise GitHubAPIError(429, "GitHub API rate limit exceeded — set GITHUB_TOKEN to get 5000 req/h")
+        if r.status_code == 403:
+            raise GitHubAPIError(403, "Access to this repository is forbidden")
         r.raise_for_status()
         try:
             return r.text

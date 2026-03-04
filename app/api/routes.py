@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.models.schemas import SummarizeRequest, SummarizeResponse
+from app.services.github_client import GitHubAPIError
 from app.services.summarizer import summarize_repo
 
 log = logging.getLogger(__name__)
@@ -21,10 +22,12 @@ def _error(status_code: int, message: str) -> JSONResponse:
 def summarize(req: SummarizeRequest) -> SummarizeResponse | JSONResponse:
     try:
         return summarize_repo(str(req.github_url))
+    except GitHubAPIError as e:
+        return _error(e.status_code, str(e))
     except ValueError as e:
         return _error(400, str(e))
     except RuntimeError as e:
         return _error(503, str(e))
-    except Exception as e:
+    except Exception:
         log.exception("unexpected error")
-        return _error(500, f"Internal error: {e}")
+        return _error(500, "Internal server error")
