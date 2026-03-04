@@ -35,14 +35,22 @@ class LLMClient:
 
 
 def parse_llm_json(text: str) -> dict:
-    """Parse JSON from LLM response, robust to markdown fences."""
+    """Parse JSON from LLM response, robust to thinking tags and markdown fences."""
+    import re
     text = text.strip()
+
+    # strip Qwen3 / DeepSeek thinking blocks: <think>...</think>
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+    # strip markdown fences
     if text.startswith("```"):
         lines = text.splitlines()
         text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
+
     try:
         return json.loads(text)
     except json.JSONDecodeError:
+        # find first { ... } block
         start, end = text.find("{"), text.rfind("}")
         if start != -1 and end > start:
             return json.loads(text[start:end + 1])

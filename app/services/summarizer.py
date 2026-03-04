@@ -71,7 +71,7 @@ def summarize_repo(github_url: str) -> SummarizeResponse:
     seen: set[str] = set()
     technologies: list[str] = []
     languages = [l for l in meta.languages if l.lower() not in _LANG_NOISE]
-    extras = [t for t in (data.get("extra_technologies") or []) if t.lower() not in _TECH_NOISE]
+    extras = [t for t in (data.get("technologies") or []) if t.lower() not in _TECH_NOISE]
 
     for t in languages + extras:
         t = str(t).strip()

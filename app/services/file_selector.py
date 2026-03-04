@@ -24,7 +24,8 @@ PRIORITY = {
 }
 
 # Files where only one instance makes sense (root-level wins)
-_ONE_PER_REPO = {"makefile", "dockerfile", "docker-compose.yml", "docker-compose.yaml"}
+_ONE_PER_REPO = {"makefile", "dockerfile", "docker-compose.yml", "docker-compose.yaml",
+                 "readme.md", "readme.rst", "readme.txt"}
 
 SOURCE_DIR_BONUS = {"src/", "app/", "cmd/", "internal/", "lib/", "core/"}
 
