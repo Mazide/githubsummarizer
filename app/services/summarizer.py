@@ -1,4 +1,5 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from app.core.settings import settings
 from app.models.schemas import SummarizeResponse
@@ -38,12 +39,27 @@ def summarize_repo(github_url: str) -> SummarizeResponse:
     for p in selected_paths:
         log.info("  %s", p)
 
-    # 3. Fetch contents
+    # 3. Fetch file contents in parallel.
+    #
+    # I considered batching via GitHub GraphQL API (fetch N files in one request)
+    # to minimize the number of HTTP calls. However, since I don't know upfront
+    # exactly how many files will fit the token budget, I'd still need to over-fetch.
+    # For now, parallel requests with a thread pool give most of the latency benefit
+    # with much simpler code. GraphQL batching is a worthwhile future optimization.
     files_text: dict[str, str] = {}
-    for path in selected_paths:
-        content = gh.get_file_text(owner, repo, meta.default_branch, path)
-        if content:
-            files_text[path] = content
+
+    def _fetch(path: str) -> tuple[str, str | None]:
+        return path, gh.get_file_text(owner, repo, meta.default_branch, path)
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        futures = {pool.submit(_fetch, p): p for p in selected_paths}
+        for future in as_completed(futures):
+            path, content = future.result()
+            if content:
+                files_text[path] = content
+
+    # restore priority order (as_completed gives arbitrary order)
+    files_text = {p: files_text[p] for p in selected_paths if p in files_text}
 
     # 4. Build prompt
     prompt = build_prompt(
