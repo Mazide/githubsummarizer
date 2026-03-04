@@ -71,7 +71,7 @@ Example response:
 
 ## Model choice
 
-The default model is `Qwen/Qwen3-30B-A3B-Instruct-2507` via Nebius Token Factory — a good balance of quality and cost ($0.10/$0.30 per 1M tokens). For higher quality, switch to `Qwen/Qwen3-235B-A22B-Instruct-2507` in `.env`.
+The default model is `Qwen/Qwen3-235B-A22B-Instruct-2507` via Nebius Token Factory — strong reasoning quality at a reasonable cost. For a faster and cheaper alternative, switch to `Qwen/Qwen3-30B-A3B-Instruct-2507` in `.env`.
 
 The service works with any OpenAI-compatible provider — just update `LLM_BASE_URL` and `LLM_API_KEY`.
 
