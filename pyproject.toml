@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings>=2.0",
     "requests>=2.32",
     "openai>=1.0",
+    "tiktoken>=0.7",
 ]
 
 [build-system]
