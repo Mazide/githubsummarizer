@@ -18,28 +18,32 @@ _STRUCTURE_TOKEN_CAP = 500
 
 def build_compact_structure(tree_paths: list[str]) -> str:
     """
-    Produce a compact directory tree within token budget.
-    Tries top-2 levels first, falls back to top-1 if too large.
+    Show all directories (no files) — gives full structural picture cheaply.
+    Falls back to top-2 then top-1 levels if the repo is huge.
     """
-    def _entries(depth: int) -> list[str]:
-        seen: set[str] = set()
-        for p in tree_paths:
-            parts = p.split("/")
-            if len(parts) == 1:
-                seen.add(parts[0])
-            elif depth >= 2:
-                seen.add(parts[0] + "/" + parts[1] + ("/" if len(parts) > 2 else ""))
-            else:
-                seen.add(parts[0] + "/")
-        return sorted(seen)
+    # collect all unique directory paths
+    dirs: set[str] = set()
+    for p in tree_paths:
+        parts = p.split("/")
+        for i in range(1, len(parts)):
+            dirs.add("/".join(parts[:i]) + "/")
 
-    for depth in (2, 1):
-        result = "\n".join(_entries(depth))
-        if count_tokens(result) <= _STRUCTURE_TOKEN_CAP:
-            return result
+    all_dirs = "\n".join(sorted(dirs))
+    if count_tokens(all_dirs) <= _STRUCTURE_TOKEN_CAP:
+        return all_dirs
 
-    # last resort: just top-level, truncated
-    return truncate_to_tokens("\n".join(_entries(1)), _STRUCTURE_TOKEN_CAP)
+    # too large — fall back to top-2 levels
+    top2: set[str] = set()
+    for d in dirs:
+        parts = d.rstrip("/").split("/")
+        top2.add("/".join(parts[:2]) + "/" if len(parts) >= 2 else parts[0] + "/")
+    top2_str = "\n".join(sorted(top2))
+    if count_tokens(top2_str) <= _STRUCTURE_TOKEN_CAP:
+        return top2_str
+
+    # last resort: top-1
+    top1 = "\n".join(sorted({d.split("/")[0] + "/" for d in dirs}))
+    return truncate_to_tokens(top1, _STRUCTURE_TOKEN_CAP)
 
 
 def _prepare_file(path: str, content: str) -> str:
