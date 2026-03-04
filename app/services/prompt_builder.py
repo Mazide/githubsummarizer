@@ -10,15 +10,33 @@ _FILE_TOKEN_CAP = 3_000
 _DOC_EXTS = {".md", ".rst", ".txt"}
 
 
+_STRUCTURE_TOKEN_CAP = 500
+
+
 def build_compact_structure(tree_paths: list[str]) -> str:
-    """Produce a compact directory tree string (top 2 levels)."""
-    entries: set[str] = set()
-    for p in tree_paths:
-        parts = p.split("/")
-        entries.add(parts[0] if len(parts) == 1 else parts[0] + "/")
-        if len(parts) >= 2:
-            entries.add(parts[0] + "/" + parts[1] + ("/" if len(parts) > 2 else ""))
-    return "\n".join(sorted(entries))
+    """
+    Produce a compact directory tree within token budget.
+    Tries top-2 levels first, falls back to top-1 if too large.
+    """
+    def _entries(depth: int) -> list[str]:
+        seen: set[str] = set()
+        for p in tree_paths:
+            parts = p.split("/")
+            if len(parts) == 1:
+                seen.add(parts[0])
+            elif depth >= 2:
+                seen.add(parts[0] + "/" + parts[1] + ("/" if len(parts) > 2 else ""))
+            else:
+                seen.add(parts[0] + "/")
+        return sorted(seen)
+
+    for depth in (2, 1):
+        result = "\n".join(_entries(depth))
+        if count_tokens(result) <= _STRUCTURE_TOKEN_CAP:
+            return result
+
+    # last resort: just top-level, truncated
+    return truncate_to_tokens("\n".join(_entries(1)), _STRUCTURE_TOKEN_CAP)
 
 
 def _prepare_file(path: str, content: str) -> str:
