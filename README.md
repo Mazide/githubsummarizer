@@ -71,13 +71,13 @@ Example response:
 
 ## Model choice
 
-The default model is `Qwen/Qwen3-235B-A22B-Instruct-2507` via Nebius Token Factory — strong reasoning quality at a reasonable cost. For a faster and cheaper alternative, switch to `Qwen/Qwen3-30B-A3B-Instruct-2507` in `.env`.
+The default model is `Qwen/Qwen3-235B-A22B-Instruct-2507` via Nebius Token Factory. It's a Mixture-of-Experts model — 235B total parameters but only 22B active per token, which keeps latency reasonable ($0.20/$0.60 per 1M tokens). Its 262k context window is far larger than our ~60k prompt budget, leaving plenty of headroom. Strong instruction following makes it reliable for structured JSON output. For a faster and cheaper alternative, switch to `Qwen/Qwen3-30B-A3B-Instruct-2507` in `.env`.
 
-The service works with any OpenAI-compatible provider — just update `LLM_BASE_URL` and `LLM_API_KEY`.
+The service works with any OpenAI-compatible provider — just update `LLM_BASE_URL` and `LLM_API_KEY`. All tunable parameters (model, token budgets, file limits) are in `app/core/settings.py` and can be overridden via `.env`.
 
 ## Large repository handling
 
 - Files are scored by importance (README > manifests > entrypoints > source files), top 40 are selected
 - Each file is condensed by type: READMEs to ~1k tokens, configs to ~2k, code via outline extraction + 3k cap
-- Total prompt is capped at ~22k tokens
+- Total prompt is capped at ~60k tokens
 - Binaries, `node_modules`, `dist`, `build`, and lock files are excluded automatically

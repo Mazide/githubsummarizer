@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     max_files: int = 40
 
     # --- token budgets ---
-    # Qwen3-235B context = 32k tokens, reserve ~2k for overhead + response
-    max_tokens_total: int = 22_000
+    # Qwen3-235B context = 262k tokens; 60k gives rich context while staying well within limits
+    max_tokens_total: int = 60_000
     readme_token_cap: int = 1_000   # READMEs: head only
     config_token_cap: int = 2_000   # manifests / configs: head only
     code_token_cap: int = 3_000     # source files: outline + cap
