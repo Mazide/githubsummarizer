@@ -73,9 +73,18 @@ class GitHubClient:
 
     def get_tree(self, owner: str, repo: str, branch: str) -> list[RepoFile]:
         log.debug("fetching tree %s/%s @ %s", owner, repo, branch)
-        data = self._get(
-            f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{branch}?recursive=1"
-        ).json()
+        try:
+            data = self._get(
+                f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{branch}?recursive=1"
+            ).json()
+        except requests.HTTPError as e:
+            if e.response is not None and e.response.status_code in (500, 502):
+                log.warning("recursive tree failed (%s) — retrying without recursive", e.response.status_code)
+                data = self._get(
+                    f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{branch}"
+                ).json()
+            else:
+                raise
 
         tree = data.get("tree", [])
         if data.get("truncated"):
