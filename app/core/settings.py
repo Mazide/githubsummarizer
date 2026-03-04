@@ -11,12 +11,12 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("LLM_API_KEY", "NEBIUS_API_KEY"),
     )
-    llm_model: str = "Qwen/Qwen3-30B-A3B-Instruct-2507"
+    llm_model: str = "Qwen/Qwen3-235B-A22B-Instruct-2507"
     llm_base_url: str = "https://api.tokenfactory.nebius.com/v1"
 
-    max_files: int = 15
-    max_chars_total: int = 80_000
-    max_chars_per_file: int = 8_000
+    max_files: int = 20
+    # Qwen3-235B context = 32k tokens, reserve ~2k for overhead + ~2k for response
+    max_tokens_total: int = 22_000
     max_tree_entries: int = 50_000
 
 

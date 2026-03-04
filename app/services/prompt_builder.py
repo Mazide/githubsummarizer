@@ -1,4 +1,13 @@
-from app.utils.text import normalize_whitespace, truncate_middle
+from app.utils.outline import extract_outline
+from app.utils.text import normalize_whitespace
+from app.utils.tokens import count_tokens, truncate_to_tokens
+
+# README/docs: only the first N tokens matter (description is always at the top)
+_README_TOKEN_CAP = 1_000
+# Safety cap for any single file after outline extraction
+_FILE_TOKEN_CAP = 3_000
+
+_DOC_EXTS = {".md", ".rst", ".txt"}
 
 
 def build_compact_structure(tree_paths: list[str]) -> str:
@@ -12,13 +21,26 @@ def build_compact_structure(tree_paths: list[str]) -> str:
     return "\n".join(sorted(entries))
 
 
+def _prepare_file(path: str, content: str) -> str:
+    """Condense a file's content based on its type."""
+    content = normalize_whitespace(content)
+    ext = "." + path.lower().rsplit(".", 1)[-1] if "." in path else ""
+
+    if ext in _DOC_EXTS:
+        # README and docs: head only — description is always at the top
+        return truncate_to_tokens(content, _README_TOKEN_CAP)
+
+    # Code and configs: outline extraction, then safety cap
+    content = extract_outline(path, content)
+    return truncate_to_tokens(content, _FILE_TOKEN_CAP)
+
+
 def build_prompt(
     repo_url: str,
     description: str,
     structure: str,
     files: dict[str, str],
-    max_chars_per_file: int,
-    max_chars_total: int,
+    max_tokens_total: int,
 ) -> str:
     lines: list[str] = []
     lines.append(f"Repository: {repo_url}")
@@ -27,17 +49,7 @@ def build_prompt(
     lines.append(f"\nDirectory structure:\n{structure}\n")
     lines.append("Selected source files:\n")
 
-    budget = max_chars_total
-    for path, content in files.items():
-        content = normalize_whitespace(content)
-        snippet = truncate_middle(content, max_chars_per_file)
-        block = f"--- {path} ---\n{snippet}\n"
-        if budget - len(block) < 0:
-            break
-        lines.append(block)
-        budget -= len(block)
-
-    lines.append(
+    instructions = (
         "\nTask: analyze the repository above and return ONLY valid JSON with these keys:\n"
         '  "summary": one paragraph describing what the project does and who it is for,\n'
         '  "structure": one paragraph describing how the code is organized,\n'
@@ -45,4 +57,20 @@ def build_prompt(
         "    (e.g. from imports, pyproject.toml, package.json — NOT programming languages, NOT vague words).\n"
         "No markdown fences, no explanation outside the JSON."
     )
+
+    static = "\n".join(lines) + instructions
+    budget = max_tokens_total - count_tokens(static)
+
+    file_blocks: list[str] = []
+    for path, content in files.items():
+        snippet = _prepare_file(path, content)
+        block = f"--- {path} ---\n{snippet}\n"
+        block_tokens = count_tokens(block)
+        if block_tokens > budget:
+            continue  # skip, try next file (smaller one might still fit)
+        file_blocks.append(block)
+        budget -= block_tokens
+
+    lines.extend(file_blocks)
+    lines.append(instructions)
     return "\n".join(lines)

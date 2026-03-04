@@ -41,8 +41,7 @@ def summarize_repo(github_url: str) -> SummarizeResponse:
         description=meta.description,
         structure=structure_str,
         files=files_text,
-        max_chars_per_file=settings.max_chars_per_file,
-        max_chars_total=settings.max_chars_total,
+        max_tokens_total=settings.max_tokens_total,
     )
     log.debug("prompt length: %d chars", len(prompt))
 
