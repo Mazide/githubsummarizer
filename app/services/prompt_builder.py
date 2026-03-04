@@ -2,12 +2,15 @@ from app.utils.outline import extract_outline
 from app.utils.text import normalize_whitespace
 from app.utils.tokens import count_tokens, truncate_to_tokens
 
-# README/docs: only the first N tokens matter (description is always at the top)
+# README/docs: head only — description is always at the top
 _README_TOKEN_CAP = 1_000
-# Safety cap for any single file after outline extraction
-_FILE_TOKEN_CAP = 3_000
+# Configs: head only — name, deps, scripts are always at the top
+_CONFIG_TOKEN_CAP = 2_000
+# Code: outline extraction + safety cap
+_CODE_TOKEN_CAP = 3_000
 
 _DOC_EXTS = {".md", ".rst", ".txt"}
+_CONFIG_EXTS = {".toml", ".json", ".yaml", ".yml", ".cfg", ".ini", ".conf"}
 
 
 _STRUCTURE_TOKEN_CAP = 500
@@ -45,12 +48,15 @@ def _prepare_file(path: str, content: str) -> str:
     ext = "." + path.lower().rsplit(".", 1)[-1] if "." in path else ""
 
     if ext in _DOC_EXTS:
-        # README and docs: head only — description is always at the top
         return truncate_to_tokens(content, _README_TOKEN_CAP)
 
-    # Code and configs: outline extraction, then safety cap
+    if ext in _CONFIG_EXTS:
+        # configs: head only — deps and metadata are always at the top
+        return truncate_to_tokens(content, _CONFIG_TOKEN_CAP)
+
+    # code: outline (imports + signatures), then safety cap
     content = extract_outline(path, content)
-    return truncate_to_tokens(content, _FILE_TOKEN_CAP)
+    return truncate_to_tokens(content, _CODE_TOKEN_CAP)
 
 
 def build_prompt(
