@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     llm_model: str = "Qwen/Qwen3-235B-A22B-Instruct-2507"
     llm_base_url: str = "https://api.tokenfactory.nebius.com/v1"
 
-    max_files: int = 20
+    max_files: int = 40
     # Qwen3-235B context = 32k tokens, reserve ~2k for overhead + ~2k for response
     max_tokens_total: int = 22_000
 

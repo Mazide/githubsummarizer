@@ -77,7 +77,7 @@ The service works with any OpenAI-compatible provider — just update `LLM_BASE_
 
 ## Large repository handling
 
-- Files are scored by importance (README > manifests > entrypoints > source files), top 20 are selected
+- Files are scored by importance (README > manifests > entrypoints > source files), top 40 are selected
 - Each file is condensed by type: READMEs to ~1k tokens, configs to ~2k, code via outline extraction + 3k cap
 - Total prompt is capped at ~22k tokens
 - Binaries, `node_modules`, `dist`, `build`, and lock files are excluded automatically
