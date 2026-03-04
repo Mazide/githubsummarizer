@@ -1,5 +1,5 @@
+from app.core.settings import settings
 from app.services.github_client import RepoFile
-from app.services.prompt_builder import _CODE_TOKEN_CAP
 from app.utils.text import is_binary_path
 
 IGNORE_DIR_PREFIXES = (
@@ -64,11 +64,9 @@ def _score(f: RepoFile) -> int:
     return score
 
 
-# Skip files larger than this before downloading.
-# Derived from the per-file token cap: _CODE_TOKEN_CAP tokens × ~4 bytes/token × 40× headroom
-# for non-ASCII content and sparse files (~480 KB). Anything bigger is almost certainly
-# a data dump, minified file, or binary that slipped through extension filtering.
-_MAX_FILE_BYTES = _CODE_TOKEN_CAP * 4 * 40
+def _max_file_bytes() -> int:
+    # code_token_cap × ~4 bytes/token × 40× headroom for non-ASCII / sparse files
+    return settings.code_token_cap * 4 * 40
 
 
 def select_files(tree: list[RepoFile], max_files: int) -> list[str]:
@@ -77,7 +75,7 @@ def select_files(tree: list[RepoFile], max_files: int) -> list[str]:
         if f.type == "blob"
         and f.path
         and not _ignored(f.path)
-        and (f.size is None or f.size <= _MAX_FILE_BYTES)
+        and (f.size is None or f.size <= _max_file_bytes())
     ]
     candidates.sort(key=lambda f: (-_score(f), len(f.path)))
 

@@ -1,13 +1,7 @@
+from app.core.settings import settings
 from app.utils.outline import extract_outline
 from app.utils.text import normalize_whitespace
 from app.utils.tokens import count_tokens, truncate_to_tokens
-
-# README/docs: head only — description is always at the top
-_README_TOKEN_CAP = 1_000
-# Configs: head only — name, deps, scripts are always at the top
-_CONFIG_TOKEN_CAP = 2_000
-# Code: outline extraction + safety cap
-_CODE_TOKEN_CAP = 3_000
 
 _DOC_EXTS = {".md", ".rst", ".txt"}
 _CONFIG_EXTS = {".toml", ".json", ".yaml", ".yml", ".cfg", ".ini", ".conf"}
@@ -46,12 +40,12 @@ def build_compact_structure(tree_paths: list[str]) -> str:
                 dirs.add(parts[0] + "/" + parts[1] + "/")
 
     result = "\n".join(sorted(dirs))
-    if count_tokens(result) <= _STRUCTURE_TOKEN_CAP:
+    if count_tokens(result) <= settings.structure_token_cap:
         return result
 
     # fallback: top-1 only
     top1 = "\n".join(sorted({p.split("/")[0] + "/" for p in tree_paths if "/" in p}))
-    return truncate_to_tokens(top1, _STRUCTURE_TOKEN_CAP)
+    return truncate_to_tokens(top1, settings.structure_token_cap)
 
 
 def _prepare_file(path: str, content: str) -> str:
@@ -60,15 +54,15 @@ def _prepare_file(path: str, content: str) -> str:
     ext = "." + path.lower().rsplit(".", 1)[-1] if "." in path else ""
 
     if ext in _DOC_EXTS:
-        return truncate_to_tokens(content, _README_TOKEN_CAP)
+        return truncate_to_tokens(content, settings.readme_token_cap)
 
     if ext in _CONFIG_EXTS:
         # configs: head only — deps and metadata are always at the top
-        return truncate_to_tokens(content, _CONFIG_TOKEN_CAP)
+        return truncate_to_tokens(content, settings.config_token_cap)
 
     # code: outline (imports + signatures), then safety cap
     content = extract_outline(path, content)
-    return truncate_to_tokens(content, _CODE_TOKEN_CAP)
+    return truncate_to_tokens(content, settings.code_token_cap)
 
 
 def build_prompt(

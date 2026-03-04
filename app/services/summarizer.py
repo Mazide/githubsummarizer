@@ -25,8 +25,6 @@ _TECH_NOISE = {
     "urllib", "http", "socket", "ssl", "struct", "copy", "random", "string",
 }
 
-_MAX_TECHNOLOGIES = 20
-
 
 def summarize_repo(github_url: str) -> SummarizeResponse:
     owner, repo = parse_github_repo(github_url)
@@ -108,7 +106,7 @@ def summarize_repo(github_url: str) -> SummarizeResponse:
             continue
         seen.add(tl)
         technologies.append(t)
-        if len(technologies) >= _MAX_TECHNOLOGIES:
+        if len(technologies) >= settings.max_technologies:
             break
 
     log.info("technologies: %s", technologies)
