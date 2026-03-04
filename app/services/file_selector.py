@@ -23,6 +23,9 @@ PRIORITY = {
     "makefile": 350, ".env.example": 300,
 }
 
+# Files where only one instance makes sense (root-level wins)
+_ONE_PER_REPO = {"makefile", "dockerfile", "docker-compose.yml", "docker-compose.yaml"}
+
 SOURCE_DIR_BONUS = {"src/", "app/", "cmd/", "internal/", "lib/", "core/"}
 
 
@@ -52,4 +55,16 @@ def _score(f: RepoFile) -> int:
 def select_files(tree: list[RepoFile], max_files: int) -> list[str]:
     candidates = [f for f in tree if f.type == "blob" and f.path and not _ignored(f.path)]
     candidates.sort(key=lambda f: (-_score(f), len(f.path)))
-    return [f.path for f in candidates[:max_files]]
+
+    seen_one_per_repo: set[str] = set()
+    result: list[str] = []
+    for f in candidates:
+        base = f.path.split("/")[-1].lower()
+        if base in _ONE_PER_REPO:
+            if base in seen_one_per_repo:
+                continue
+            seen_one_per_repo.add(base)
+        result.append(f.path)
+        if len(result) >= max_files:
+            break
+    return result
