@@ -71,18 +71,18 @@ class GitHubClient:
             topics=topics,
         )
 
-    def get_tree(self, owner: str, repo: str, branch: str, max_entries: int = 50_000) -> list[RepoFile]:
+    def get_tree(self, owner: str, repo: str, branch: str) -> list[RepoFile]:
         log.debug("fetching tree %s/%s @ %s", owner, repo, branch)
         data = self._get(
             f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{branch}?recursive=1"
         ).json()
 
-        if data.get("truncated"):
-            log.warning("GitHub tree is truncated — repo is very large, results may be incomplete")
-
         tree = data.get("tree", [])
-        if len(tree) > max_entries:
-            raise ValueError(f"Repository tree too large ({len(tree)} entries > {max_entries})")
+        if data.get("truncated"):
+            log.warning(
+                "GitHub tree is truncated (%d entries shown) — very large repo, proceeding with partial tree",
+                len(tree),
+            )
 
         result = [
             RepoFile(path=item["path"], type=item["type"], size=item.get("size"))

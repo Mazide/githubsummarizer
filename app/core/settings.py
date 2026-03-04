@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     max_files: int = 20
     # Qwen3-235B context = 32k tokens, reserve ~2k for overhead + ~2k for response
     max_tokens_total: int = 22_000
-    max_tree_entries: int = 50_000
 
 
 settings = Settings()

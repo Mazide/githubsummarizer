@@ -1,4 +1,5 @@
 from app.services.github_client import RepoFile
+from app.services.prompt_builder import _CODE_TOKEN_CAP
 from app.utils.text import is_binary_path
 
 IGNORE_DIR_PREFIXES = (
@@ -6,6 +7,13 @@ IGNORE_DIR_PREFIXES = (
     ".git/", "__pycache__/", ".next/", ".cache/", "coverage/", ".eggs/",
     "vendor/",
 )
+
+# Lock files and other auto-generated files that aren't useful for analysis
+IGNORE_FILENAMES = {
+    "yarn.lock", "package-lock.json", "composer.lock", "gemfile.lock",
+    "pipfile.lock", "poetry.lock", "cargo.lock", "pnpm-lock.yaml",
+    "npm-shrinkwrap.json",
+}
 
 # High-value files (higher score = fetched first)
 PRIORITY = {
@@ -23,16 +31,19 @@ PRIORITY = {
     "makefile": 350, ".env.example": 300,
 }
 
-# Files where only one instance makes sense (root-level wins)
+# Files where only one instance makes sense (shallowest path wins)
 _ONE_PER_REPO = {"makefile", "dockerfile", "docker-compose.yml", "docker-compose.yaml",
-                 "readme.md", "readme.rst", "readme.txt"}
+                 "readme.md", "readme.rst", "readme.txt",
+                 "package.json", "pyproject.toml", "go.mod", "cargo.toml", "pom.xml",
+                 "requirements.txt", "build.gradle", "gemfile", "composer.json"}
 
 SOURCE_DIR_BONUS = {"src/", "app/", "cmd/", "internal/", "lib/", "core/"}
 
 
 def _ignored(path: str) -> bool:
     lower = path.lower()
-    return lower.startswith(IGNORE_DIR_PREFIXES) or is_binary_path(lower)
+    base = lower.split("/")[-1]
+    return lower.startswith(IGNORE_DIR_PREFIXES) or base in IGNORE_FILENAMES or is_binary_path(lower)
 
 
 def _score(f: RepoFile) -> int:
@@ -53,8 +64,21 @@ def _score(f: RepoFile) -> int:
     return score
 
 
+# Skip files larger than this before downloading.
+# Derived from the per-file token cap: _CODE_TOKEN_CAP tokens × ~4 bytes/token × 40× headroom
+# for non-ASCII content and sparse files (~480 KB). Anything bigger is almost certainly
+# a data dump, minified file, or binary that slipped through extension filtering.
+_MAX_FILE_BYTES = _CODE_TOKEN_CAP * 4 * 40
+
+
 def select_files(tree: list[RepoFile], max_files: int) -> list[str]:
-    candidates = [f for f in tree if f.type == "blob" and f.path and not _ignored(f.path)]
+    candidates = [
+        f for f in tree
+        if f.type == "blob"
+        and f.path
+        and not _ignored(f.path)
+        and (f.size is None or f.size <= _MAX_FILE_BYTES)
+    ]
     candidates.sort(key=lambda f: (-_score(f), len(f.path)))
 
     seen_one_per_repo: set[str] = set()

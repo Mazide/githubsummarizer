@@ -16,7 +16,16 @@ log = logging.getLogger(__name__)
 _LANG_NOISE = {"makefile", "shell", "batchfile", "powershell", "cmake", "m4"}
 
 # Terms that LLM sometimes returns but aren't real technologies
-_TECH_NOISE = {"requests", "pyproject.toml", "setup.py", "setup.cfg", "build", "n/a", "none"}
+_TECH_NOISE = {
+    "requests", "pyproject.toml", "setup.py", "setup.cfg", "build", "n/a", "none",
+    # Python stdlib modules
+    "os", "sys", "re", "io", "json", "csv", "math", "time", "logging", "typing",
+    "datetime", "pathlib", "collections", "itertools", "functools", "subprocess",
+    "threading", "multiprocessing", "argparse", "unittest", "hashlib", "base64",
+    "urllib", "http", "socket", "ssl", "struct", "copy", "random", "string",
+}
+
+_MAX_TECHNOLOGIES = 20
 
 
 def summarize_repo(github_url: str) -> SummarizeResponse:
@@ -30,7 +39,7 @@ def summarize_repo(github_url: str) -> SummarizeResponse:
     log.info("languages: %s", meta.languages)
 
     # 2. File tree → select
-    tree = gh.get_tree(owner, repo, meta.default_branch, max_entries=settings.max_tree_entries)
+    tree = gh.get_tree(owner, repo, meta.default_branch)
     all_paths = [f.path for f in tree if f.path]
     structure_str = build_compact_structure(all_paths)
 
@@ -91,9 +100,16 @@ def summarize_repo(github_url: str) -> SummarizeResponse:
 
     for t in languages + extras:
         t = str(t).strip()
-        if t and t.lower() not in seen:
-            seen.add(t.lower())
-            technologies.append(t)
+        tl = t.lower()
+        if not t:
+            continue
+        # skip exact duplicates and versioned variants ("Python 3" when "python" already present)
+        if tl in seen or any(tl.startswith(s + " ") or tl.startswith(s + "/") for s in seen):
+            continue
+        seen.add(tl)
+        technologies.append(t)
+        if len(technologies) >= _MAX_TECHNOLOGIES:
+            break
 
     log.info("technologies: %s", technologies)
 

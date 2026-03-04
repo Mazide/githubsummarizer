@@ -89,7 +89,7 @@ def build_prompt(
         "\nTask: analyze the repository above and return ONLY valid JSON with these keys:\n"
         '  "summary": one paragraph describing what the project does and who it is for,\n'
         '  "structure": one paragraph describing how the code is organized,\n'
-        '  "technologies": array of the main libraries and frameworks used\n'
+        '  "technologies": array of up to 10 key runtime libraries and frameworks\n'
         "    (only runtime/core deps — e.g. urllib3, certifi, fastapi. NOT build tools, NOT the repo itself).\n"
         "No markdown fences, no explanation outside the JSON."
     )

@@ -5,12 +5,21 @@ BINARY_EXTS = {
     ".zip", ".tar", ".gz", ".7z", ".rar", ".dmg", ".exe", ".bin", ".so",
     ".mp4", ".mov", ".avi", ".mp3", ".wav", ".ttf", ".otf", ".woff", ".woff2",
     ".pyc", ".pyo", ".class", ".o", ".a", ".lib", ".dll",
+    # firmware / disk images / compiled blobs
+    ".dat", ".elf", ".img", ".iso", ".deb", ".rpm", ".dtb",
+    # documents / data
+    ".djvu", ".xlsx", ".xls", ".db", ".sqlite", ".sqlite3",
+    # mobile
+    ".apk", ".ipa",
 }
+
+# Matches split archives / numbered file chunks: file.pdf.1, file.zip.001, file.part2, etc.
+_SPLIT_FILE_RE = re.compile(r"\.(pdf|zip|tar|gz|7z|rar|bin|exe)\.\d+$|\.(part\d+|\d{3,})$")
 
 
 def is_binary_path(path: str) -> bool:
     lower = path.lower()
-    return any(lower.endswith(ext) for ext in BINARY_EXTS)
+    return any(lower.endswith(ext) for ext in BINARY_EXTS) or bool(_SPLIT_FILE_RE.search(lower))
 
 
 def truncate_middle(text: str, limit: int) -> str:
