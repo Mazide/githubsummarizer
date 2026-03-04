@@ -14,7 +14,7 @@ A service that accepts a GitHub repository URL and returns a human-readable proj
 
 ```bash
 git clone <repo-url>
-cd githubsummariser
+cd githubsummarizer
 
 python -m venv .venv
 source .venv/bin/activate
@@ -42,6 +42,7 @@ Environment variables exported in `~/.zshrc` are picked up automatically — `.e
 ## Running
 
 **Without a web server (for development):**
+
 ```bash
 python run.py
 # or with a specific repo:
@@ -49,11 +50,13 @@ python run.py https://github.com/fastapi/fastapi
 ```
 
 **As an API server:**
+
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
 Example request:
+
 ```bash
 curl -X POST http://localhost:8000/summarize \
   -H "Content-Type: application/json" \
@@ -61,6 +64,7 @@ curl -X POST http://localhost:8000/summarize \
 ```
 
 Example response:
+
 ```json
 {
   "summary": "Requests is a widely-used Python library...",
