@@ -1,6 +1,7 @@
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from app.models.schemas import SummarizeRequest, SummarizeResponse
 from app.services.summarizer import summarize_repo
@@ -9,14 +10,21 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _error(status_code: int, message: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content={"status": "error", "message": message},
+    )
+
+
 @router.post("/summarize", response_model=SummarizeResponse)
-def summarize(req: SummarizeRequest) -> SummarizeResponse:
+def summarize(req: SummarizeRequest) -> SummarizeResponse | JSONResponse:
     try:
         return summarize_repo(str(req.github_url))
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        return _error(400, str(e))
     except RuntimeError as e:
-        raise HTTPException(status_code=503, detail=str(e))
+        return _error(503, str(e))
     except Exception as e:
         log.exception("unexpected error")
-        raise HTTPException(status_code=500, detail=f"Internal error: {e}")
+        return _error(500, f"Internal error: {e}")
